@@ -54,7 +54,7 @@ const userContextKey contextKey = 0
 
 const sessionCookieName = "session_token"
 
-const sessionCookieMaxAgeHours = 24 * time.Hour
+const sessionCookieMaxAge = 24 * time.Hour
 
 type namedOIDOption struct {
 	Name string `json:"name"`
@@ -272,7 +272,7 @@ func (s *Server) Start(ctx context.Context, port int) error {
 	go func() {
 		<-ctx.Done()
 		log.Println("Shutting down web server...")
-		shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		shutdownCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 		defer cancel()
 		if err := s.httpServer.Shutdown(shutdownCtx); err != nil {
 			log.Printf("Web server shutdown error: %v", err)
@@ -664,7 +664,7 @@ func (s *Server) handleAuthCallbackActivate(w http.ResponseWriter, r *http.Reque
 	session := &store.Session{
 		UserID:    user.ID,
 		TokenHash: auth.HashToken(sessionToken),
-		ExpiresAt: time.Now().UTC().Add(sessionCookieMaxAgeHours),
+		ExpiresAt: time.Now().UTC().Add(sessionCookieMaxAge),
 	}
 	if err := s.store.CreateSession(r.Context(), session); err != nil {
 		log.Printf("Error creating session: %v", err)
@@ -672,7 +672,7 @@ func (s *Server) handleAuthCallbackActivate(w http.ResponseWriter, r *http.Reque
 		return
 	}
 
-	setSessionCookie(w, sessionToken, sessionCookieMaxAgeHours)
+	setSessionCookie(w, sessionToken, sessionCookieMaxAge)
 
 	w.Header().Set("Content-Type", "application/json")
 	fmt.Fprint(w, `{"ok":true}`)

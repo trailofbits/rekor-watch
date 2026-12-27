@@ -37,7 +37,7 @@ jobs:
       - name: Check license headers
         run: |
           set -e
-          addlicense -check -l apache -c 'The Sigstore Authors' -ignore "third_party/**" -ignore "cmd/rekor_watch/web/templates/magic_link_email.html" -v *
+          addlicense -check -l apache -c 'The Sigstore Authors' -ignore "third_party/**" -ignore "cmd/rekor_watch/web/templates/magic_link_email.html" -v -- *
 
   golangci:
     name: lint
@@ -54,4 +54,4 @@ jobs:
       - name: golangci-lint
         uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
         with:
-          version: v2.6
+          version: v2.16.0
