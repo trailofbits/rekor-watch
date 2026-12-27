@@ -13,23 +13,25 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-FROM golang:1.27.1@sha256:f44f6e88636cfb311f9ebace870ded69d943f227bb3cb27d32ffd84ea18c43ea as builder
+FROM golang:1.27.5@sha256:3e9fdd830830e9c6005d172aefd8a14aa1fd193c9975c6cb244b7810173f6d1a AS builder
 ENV APP_ROOT=/opt/app-root
 ENV GOPATH=$APP_ROOT
 
 WORKDIR $APP_ROOT/src/
-ADD go.mod go.sum $APP_ROOT/src/
+COPY go.mod go.sum $APP_ROOT/src/
 RUN go mod download
 
 # Add source code
-ADD ./cmd/ $APP_ROOT/src/cmd/
-ADD ./pkg/ $APP_ROOT/src/pkg/
+COPY ./cmd/ $APP_ROOT/src/cmd/
+COPY ./pkg/ $APP_ROOT/src/pkg/
+COPY ./internal/ $APP_ROOT/src/internal/
 
-RUN go build ./cmd/verifier
-RUN CGO_ENABLED=0 go build -gcflags "all=-N -l"  -o verifier_debug ./cmd/verifier
+# Compose still invokes the monitor as verifier.
+RUN go build -o verifier ./cmd/rekor_monitor && \
+    CGO_ENABLED=0 go build -gcflags "all=-N -l" -o verifier_debug ./cmd/rekor_monitor
 
 # Multi-Stage build
-FROM golang:1.27.1@sha256:f44f6e88636cfb311f9ebace870ded69d943f227bb3cb27d32ffd84ea18c43ea as deploy
+FROM golang:1.27.5@sha256:3e9fdd830830e9c6005d172aefd8a14aa1fd193c9975c6cb244b7810173f6d1a AS deploy
 
 # Retrieve the binary from the previous stage
 COPY --from=builder /opt/app-root/src/verifier /usr/local/bin/verifier
@@ -38,7 +40,7 @@ COPY --from=builder /opt/app-root/src/verifier /usr/local/bin/verifier
 CMD ["verifier"]
 
 # debug compile options & debugger
-FROM deploy as debug
+FROM deploy AS debug
 RUN go install github.com/go-delve/delve/cmd/dlv@v1.23.1
 
 # overwrite utility and include debugger
