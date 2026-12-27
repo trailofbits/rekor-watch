@@ -13,18 +13,18 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-FROM golang:1.26.4@sha256:792443b89f65105abba56b9bd5e97f680a80074ac62fc844a584212f8c8102c3 as builder
+FROM golang:1.27.5@sha256:3e9fdd830830e9c6005d172aefd8a14aa1fd193c9975c6cb244b7810173f6d1a AS builder
 ENV APP_ROOT=/opt/app-root
 ENV GOPATH=$APP_ROOT
 
 WORKDIR $APP_ROOT/src/
-ADD go.mod go.sum $APP_ROOT/src/
+COPY go.mod go.sum $APP_ROOT/src/
 RUN go mod download
 
-ADD ./cmd/ $APP_ROOT/src/cmd/
-ADD ./pkg/ $APP_ROOT/src/pkg/
-ADD ./internal/ $APP_ROOT/src/internal/
-ADD ./targets/ $APP_ROOT/src/targets/
+COPY ./cmd/ $APP_ROOT/src/cmd/
+COPY ./pkg/ $APP_ROOT/src/pkg/
+COPY ./internal/ $APP_ROOT/src/internal/
+COPY ./targets/ $APP_ROOT/src/targets/
 
 RUN CGO_ENABLED=0 go build -o rekor_watch ./cmd/rekor_watch
 RUN mkdir -p /data && chown nobody:nogroup /data
